@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="hi"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0709">
+<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg">
+<title>ULTRON</title>
+<style>
+:root{--bg:#0b0709;--card:#150d10;--ink:#f3e9ec;--mute:#9a868c;--red:#ff2d55;--line:#2a1a1f;--me:#3a1420;--ai:#1d1317;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.app{max-width:980px;margin:0 auto;padding:14px;display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:820px){.app{grid-template-columns:1.6fr 1fr}}
+header{grid-column:1/-1;display:flex;align-items:center;gap:14px}
+.orb{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle,#fff 0 12%,var(--red) 14% 40%,transparent 42%),conic-gradient(var(--red),transparent,var(--red));box-shadow:0 0 22px var(--red);animation:p 2.4s ease-in-out infinite}
+@keyframes p{50%{box-shadow:0 0 6px var(--red);transform:scale(.94)}}
+h1{margin:0;font-size:22px;letter-spacing:.18em}.sub{color:var(--mute);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+#chat{height:min(56vh,520px);overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.m{max-width:90%;padding:9px 12px;border-radius:14px;white-space:pre-wrap;word-wrap:break-word}
+.me{align-self:flex-end;background:var(--me)}.ai{align-self:flex-start;background:var(--ai)}
+.src{display:block;font-size:12px;color:var(--mute);margin-top:6px}.src a{color:var(--red)}
+.row{display:flex;gap:8px;margin-top:10px}
+input[type=text],input[type=password]{flex:1;min-width:0;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font:inherit}
+button{background:var(--red);color:#fff;border:0;border-radius:12px;padding:0 14px;font:inherit;font-weight:600;min-height:42px}
+button.g{background:transparent;color:var(--ink);border:1px solid var(--line)}button.on{outline:2px solid var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.chips button{min-height:34px;font-size:14px}
+h2{margin:0 0 8px;font-size:15px;letter-spacing:.06em}.side{display:grid;gap:14px;align-content:start}
+ul{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px}
+li{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:10px}
+li span{flex:1;word-break:break-word}li.d span{text-decoration:line-through;color:var(--mute)}
+li button{min-height:28px;padding:0 8px;font-size:13px}.e{color:var(--mute);font-size:14px}
+#gate{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;padding:20px;z-index:9}
+#gate .card{width:100%;max-width:360px}
+</style></head><body>
+<div id="gate"><div class="card"><h2>ACCESS CODE</h2><div class="e">Ultron lock aahe. Tumcha code taka.</div>
+<div class="row"><input id="gc" type="password" placeholder="Code"><button id="gb">Open</button></div></div></div>
+<div class="app">
+<header><div class="orb"></div><div><h1>ULTRON</h1><div class="sub">Live internet · Gemini + Google Search</div></div></header>
+<section class="card"><div id="chat" aria-live="polite"></div>
+<div class="chips">
+<button class="g" data-q="Hey Ultron, aaj ka plan batao">Aaj ka plan</button>
+<button class="g" data-q="Aaj ki top news batao">Aaj ki news</button>
+<button class="g" data-q="Pune cha aaj cha hava mana kasa aahe?">Pune weather</button></div>
+<div class="row"><button id="mic" class="g" aria-label="Mic">🎤</button><input id="q" type="text" placeholder="Ultron la kahihi vichara…" autocomplete="off"><button id="send">Pathva</button></div>
+<div class="row"><button id="spk" class="g">🔈 Awaaz: OFF</button><button id="clr" class="g">Chat saaf</button></div></section>
+<aside class="side">
+<section class="card"><h2>TASKS</h2><ul id="tl"></ul><div class="row" style="margin-top:0"><input id="ti" type="text" placeholder="Navin task…"><button id="ta">+</button></div></section>
+<section class="card"><h2>MEMORY</h2><ul id="ml"></ul><div class="row" style="margin-top:0"><input id="mi" type="text" placeholder="Udaa: majhe naav Rahul aahe"><button id="ma">+</button></div></section>
+</aside></div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},S={tasks:[],mem:[],chat:[],voice:false},busy=false,code="";
+try{code=localStorage.getItem("uc")||"";var o=JSON.parse(localStorage.getItem("ultron")||"{}");S.tasks=o.tasks||[];S.mem=o.mem||[];S.chat=o.chat||[]}catch(e){}
+function save(){try{localStorage.setItem("ultron",JSON.stringify({tasks:S.tasks,mem:S.mem,chat:S.chat.slice(-30)}))}catch(e){}}
+function bub(r,t,src){var d=document.createElement("div");d.className="m "+r;d.textContent=t;
+if(src&&src.length){var s=document.createElement("span");s.className="src";s.textContent="Sources: ";src.forEach(function(x,i){if(!/^https:\/\//.test(x.uri))return;var a=document.createElement("a");a.href=x.uri;a.target="_blank";a.rel="noopener";a.textContent=(x.title||"link");s.appendChild(a);s.appendChild(document.createTextNode(i<src.length-1?" · ":""))});d.appendChild(s)}
+$("chat").appendChild(d);$("chat").scrollTop=1e9;return d}
+function list(id,arr,tk){var u=$(id);u.textContent="";if(!arr.length){var e=document.createElement("div");e.className="e";e.textContent="Kahi nahi.";u.appendChild(e);return}
+arr.forEach(function(it,i){var li=document.createElement("li");if(tk&&it.d)li.className="d";
+if(tk){var c=document.createElement("input");c.type="checkbox";c.checked=!!it.d;c.onchange=function(){it.d=c.checked;save();draw()};li.appendChild(c)}
+var s=document.createElement("span");s.textContent=tk?it.t:it;li.appendChild(s);
+var b=document.createElement("button");b.className="g";b.textContent="✕";b.onclick=function(){arr.splice(i,1);save();draw()};li.appendChild(b);u.appendChild(li)})}
+function draw(){list("tl",S.tasks,1);list("ml",S.mem,0)}
+function speak(t){if(!S.voice||!window.speechSynthesis)return;try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang="hi-IN";speechSynthesis.speak(u)}catch(e){}}
+function gate(){$("gate").style.display="flex"}
+async function ask(m){
+if(busy||!m.trim())return;busy=true;$("send").disabled=true;bub("me",m);S.chat.push({r:"me",t:m});var d=bub("ai","…");
+try{
+var r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","x-access-code":code},
+body:JSON.stringify({messages:S.chat,tasks:S.tasks,memory:S.mem,now:new Date().toString()})});
+var j=await r.json();
+if(r.status===401){d.textContent="Access code chukicha aahe.";gate();S.chat.pop()}
+else if(!r.ok){d.textContent="Error: "+(j.error||r.status)}
+else{d.textContent=j.text;if(j.sources&&j.sources.length){d.remove();d=bub("ai",j.text,j.sources)}S.chat.push({r:"ai",t:j.text});speak(j.text)}
+}catch(e){d.textContent="Server la connect hot nahi. Internet tapasa."}
+save();busy=false;$("send").disabled=false}
+function send(){var v=$("q").value;$("q").value="";ask(v)}
+$("send").onclick=send;$("q").onkeydown=function(e){if(e.key==="Enter")send()};
+document.querySelectorAll("[data-q]").forEach(function(b){b.onclick=function(){ask(b.getAttribute("data-q"))}});
+$("ta").onclick=function(){var v=$("ti").value.trim();if(v){S.tasks.push({t:v,d:false});$("ti").value="";save();draw()}};
+$("ma").onclick=function(){var v=$("mi").value.trim();if(v){S.mem.push(v);$("mi").value="";save();draw()}};
+$("ti").onkeydown=function(e){if(e.key==="Enter")$("ta").click()};$("mi").onkeydown=function(e){if(e.key==="Enter")$("ma").click()};
+$("spk").onclick=function(){S.voice=!S.voice;$("spk").textContent="🔈 Awaaz: "+(S.voice?"ON":"OFF");$("spk").className="g"+(S.voice?" on":"");if(!S.voice&&window.speechSynthesis)try{speechSynthesis.cancel()}catch(e){}};
+$("clr").onclick=function(){S.chat=[];$("chat").textContent="";save();hi()};
+$("gb").onclick=function(){code=$("gc").value;try{localStorage.setItem("uc",code)}catch(e){}$("gate").style.display="none"};
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null;
+$("mic").onclick=function(){if(!SR){bub("ai","Ya browser madhe mic nahi. Chrome vapra.");return}
+if(rec){rec.stop();return}rec=new SR();rec.lang="mr-IN";rec.interimResults=true;$("mic").className="g on";
+rec.onresult=function(e){var t="";for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;$("q").value=t};
+rec.onend=function(){rec=null;$("mic").className="g";if($("q").value.trim())send()};rec.onerror=function(){};rec.start()};
+function hi(){bub("ai","Namaskar! Mi ULTRON. Mi internet var live shodhu shakto. Task add kara, kahi lakshat theva, kinva thet vichara.")}
+if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(function(){});
+draw();if(S.chat.length)S.chat.forEach(function(x){bub(x.r,x.t)});else hi();
+})();
+</script></body></html>
